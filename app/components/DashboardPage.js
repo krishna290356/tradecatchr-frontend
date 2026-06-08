@@ -1,21 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Activity,
-  AlertTriangle,
-  ArrowRight,
   BarChart3,
   Bell,
-  Bot,
   BriefcaseBusiness,
-  Dna,
   FlaskConical,
-  Newspaper,
   Radar,
   ScanLine,
   Shield,
-  ShieldCheck,
   Sparkles,
-  Target,
   TrendingUp,
   Trophy,
   Zap,
@@ -23,8 +16,6 @@ import {
 import { CandlestickSeries, createChart } from "lightweight-charts";
 import { Line, LineChart, ResponsiveContainer } from "recharts";
 import { fetchCandles } from "@/lib/api/tradecatchrApi";
-import Sidebar from "./Sidebar";
-import TopBar from "./TopBar";
 
 const marketIndexSymbols = [
   { label: "NIFTY 50", symbol: "^NSEI" },
@@ -181,22 +172,15 @@ function Ring({ value, size = 112, color = "#22c55e", label, sublabel }) {
 }
 
 export default function DashboardPage({
-  user,
   loading,
   fetchScan,
   portfolio,
   scanData,
   setSelectedSymbol,
   analyzeStock,
-  takePaperTrade,
-  selectedSymbol,
-  paperTrades,
   analysis,
-  activeTab,
   setActiveTab,
-  logout,
 }) {
-  const activeSymbol = selectedSymbol || "RELIANCE.NS";
   const setups = scanData?.setups ?? [];
   const [indexCardsState, setIndexCardsState] = useState({});
   const [marketStatus, setMarketStatus] = useState(() => getNseMarketStatus());
@@ -336,16 +320,6 @@ export default function DashboardPage({
     .sort((a, b) => b.confidence - a.confidence)
     .slice(0, 5);
 
-  const topTrades = normalizedSetups
-    .slice()
-    .sort((a, b) => {
-      const aBuy = a.action === "BUY" ? 0 : 1;
-      const bBuy = b.action === "BUY" ? 0 : 1;
-      if (aBuy !== bBuy) return aBuy - bBuy;
-      return b.confidence - a.confidence;
-    })
-    .slice(0, 5);
-
   const radarPointSlots = [
     { x: 54, y: 22 },
     { x: 74, y: 40 },
@@ -419,18 +393,6 @@ export default function DashboardPage({
 
   const marketOutlookSparkline = radarItems.map((item) => item.confidence);
 
-  const reasonPool = [];
-  radarItems.forEach((item) => {
-    const raw = Array.isArray(item.reason) ? item.reason : [item.reason];
-    raw.forEach((reason) => {
-      const text = typeof reason === "string" ? reason.trim() : "";
-      if (text) {
-        reasonPool.push(text);
-      }
-    });
-  });
-  const whyTodayItems = [...new Set(reasonPool)].slice(0, 5);
-
   const winRate = hasPortfolioData ? Number(portfolio.win_rate ?? 0) : null;
   const totalPnl = hasPortfolioData ? Number(portfolio.total_pnl ?? 0) : null;
   const openTrades = hasPortfolioData ? Number(portfolio.open_trades ?? 0) : 0;
@@ -443,7 +405,7 @@ export default function DashboardPage({
   const closedTradesScorePart =
     closedTrades > 0 ? clamp(Math.round((Math.min(closedTrades, 20) / 20) * 100)) : null;
   const pnlPerClosedTrade =
-     totalPnl != null ? totalPnl / Math.max(1, closedTrades) : null;
+    totalPnl != null ? totalPnl / Math.max(1, closedTrades) : null;
   const pnlScorePart =
     pnlPerClosedTrade == null
       ? null
@@ -493,7 +455,7 @@ export default function DashboardPage({
         };
 
   const portfolioHealthScoreParts = [
-   { value: winRate, weight: 0.55 },
+    { value: winRate, weight: 0.55 },
     { value: pnlScorePart, weight: 0.25 },
     {
       value:
@@ -520,34 +482,6 @@ export default function DashboardPage({
 
   const exposureRatio = totalTrades > 0 ? Math.round((openTrades / totalTrades) * 100) : null;
 
-  const dnaAvailable = hasScannerData && hasPortfolioData;
-  const marketDNA = dnaAvailable
-    ? {
-        momentum: clamp(Math.round(buyRatio * 100)),
-        trendStrength: clamp(avgConfidence ?? 0),
-        volatilityProxy: clamp(Math.round((100 - (avgConfidence ?? 0)) * 0.6 + sellRatio * 40)),
-        liquidityProxy: clamp(
-          Math.round((normalizedSetups.length / Math.max(1, normalizedSetups.length + openTrades)) * 100)
-        ),
-        riskAppetite: clamp(Math.round(buyRatio * 60 + Number(winRate ?? 0) * 0.4)),
-      }
-    : null;
-
-  const hallBestTrade = hasPortfolioData ? portfolio.best_trade ?? null : null;
-  const hallBestTradePnl = hallBestTrade ? Number(hallBestTrade.pnl ?? 0) : null;
-  const hallBestTradePct =
-    hallBestTrade && Number(hallBestTrade.entry)
-      ? Number(((Number(hallBestTrade.pnl ?? 0) / Number(hallBestTrade.entry)) * 100).toFixed(2))
-      : null;
-
-  let runningClosedPnl = 0;
-  const hallSparklineData = (paperTrades || [])
-    .filter((trade) => trade.status === "CLOSED" && Number.isFinite(Number(trade.pnl)))
-    .map((trade) => {
-      runningClosedPnl += Number(trade.pnl);
-      return Number(runningClosedPnl.toFixed(2));
-    });
-
   const bestSetup = radarItems[0] ?? null;
   const bestSetupMovePct =
     bestSetup && Number(bestSetup.entry) && Number(bestSetup.target)
@@ -567,17 +501,7 @@ export default function DashboardPage({
     "Run scanner to generate AI briefing";
 
   return (
-    <main className="tc-dashboard-shell">
-      <Sidebar
-        activeTab={activeTab}
-        setActiveTab={setActiveTab}
-        logout={logout}
-        user={user}
-      />
-
-      <section className="tc-dashboard-content tc-dashboard-reference">
-        <TopBar fetchScan={fetchScan} loading={loading} logout={logout} />
-
+    <>
         <div className="tc-copilot-header tc-card">
           <div className="tc-copilot-header-main">
             <div className="tc-copilot-icon">
@@ -603,7 +527,7 @@ export default function DashboardPage({
               <span className="pill">{marketBias}</span>
             </header>
 
-                        {!hasScannerData ? (
+            {!hasScannerData ? (
               isMarketClosedNoSetups ? (
                 <div className="market-closed-state">
                   <strong>Market Closed</strong>
@@ -699,41 +623,13 @@ export default function DashboardPage({
           <article className="tc-card tc-panel">
             <header>
               <div className="title-with-icon">
-                <ShieldCheck size={16} />
-                <h3>Why Today Matters</h3>
-              </div>
-              <span className="ai-chip">AI</span>
-            </header>
-            {whyTodayItems.length === 0 ? (
-              <p className="muted">No scanner reasons available yet. Run scanner to populate this card.</p>
-            ) : (
-              <>
-                <ol className="number-list">
-                  {whyTodayItems.map((item, index) => (
-                    <li key={`reason-${index}`}>{item}</li>
-                  ))}
-                </ol>
-                <button
-                  type="button"
-                  className="inline-link-btn"
-                  onClick={() => analyzeStock(activeSymbol)}
-                >
-                  View Full Analysis <ArrowRight size={14} />
-                </button>
-              </>
-            )}
-          </article>
-
-          <article className="tc-card tc-panel">
-            <header>
-              <div className="title-with-icon">
                 <Radar size={16} />
                 <h3>Opportunity Radar</h3>
               </div>
               <span className="ai-chip">AI</span>
             </header>
 
-                        <div className="radar-layout">
+            <div className="radar-layout">
               <div className={`radar-visual ${loading ? "is-loading" : ""}`}>
                 <div className="radar-rings" />
                 <div className="radar-sweep" />
@@ -764,7 +660,7 @@ export default function DashboardPage({
                     <p className="muted">Scanning market...</p>
                   </>
                 )}
-                                {!loading && radarItems.length === 0 ? (
+                {!loading && radarItems.length === 0 ? (
                   isMarketClosedNoSetups ? (
                     <div className="market-closed-state compact">
                       <strong>Market Closed</strong>
@@ -801,64 +697,6 @@ export default function DashboardPage({
           <article className="tc-card tc-panel">
             <header>
               <div className="title-with-icon">
-                <Bot size={16} />
-                <h3>Ask TradeCatchr AI</h3>
-              </div>
-              <span className="ai-chip">BETA</span>
-            </header>
-            <p className="muted">Connect data source</p>
-            <p className="muted">Interactive AI Q&A is not connected to a real backend endpoint yet.</p>
-          </article>
-
-          <article className="tc-card tc-panel">
-            <header>
-              <div className="title-with-icon">
-                <Target size={16} />
-                <h3>Top AI Conviction Trades</h3>
-              </div>
-              <span className="ai-chip">AI</span>
-            </header>
-            <div className="table-list">
-                 {topTrades.length === 0 ? (
-                <p className="muted">
-                  {isMarketClosedNoSetups
-                    ? "No live scanner opportunities while market is closed."
-                    : "No active scanner opportunities. Run Scanner to refresh."}
-                </p>
-              ) : (
-                topTrades.map((trade, i) => (
-                  <div key={`${trade.symbol}-${i}-conviction`} className="row">
-                    <span>{trade.symbol}</span>
-                    <span className={trade.action === "SELL" ? "down" : "up"}>
-                      {trade.action}
-                    </span>
-                    <strong>{trade.confidence}%</strong>
-                    <button
-                      type="button"
-                      className="mini-action-btn"
-                      onClick={() => {
-                        setSelectedSymbol(trade.symbol);
-                        analyzeStock(trade.symbol);
-                      }}
-                    >
-                      Analyze
-                    </button>
-                    <button
-                      type="button"
-                      className="mini-action-btn alt"
-                      onClick={() => takePaperTrade(trade)}
-                    >
-                      Paper
-                    </button>
-                  </div>
-                ))
-              )}
-            </div>
-          </article>
-
-          <article className="tc-card tc-panel">
-            <header>
-              <div className="title-with-icon">
                 <Activity size={16} />
                 <h3>Portfolio Health</h3>
               </div>
@@ -880,35 +718,6 @@ export default function DashboardPage({
                   <p>Total PnL <strong>{(totalPnl ?? 0).toFixed(2)}</strong></p>
                   <p>Open / Closed <strong>{openTrades} / {closedTrades}</strong></p>
                   <p>Exposure Ratio <strong>{exposureRatio == null ? "-" : `${exposureRatio}%`}</strong></p>
-                </div>
-              </div>
-            )}
-          </article>
-
-          <article className="tc-card tc-panel">
-            <header>
-              <div className="title-with-icon">
-                <Dna size={16} />
-                <h3>Market DNA</h3>
-              </div>
-              <span className="ai-chip">AI</span>
-            </header>
-            {!marketDNA ? (
-              <p className="muted">Run scanner to calculate Market DNA</p>
-            ) : (
-              <div className="market-dna-layout">
-                <div className="dna-visual">
-                  <span />
-                  <span />
-                  <span />
-                  <span />
-                </div>
-                <div className="dna-grid">
-                  <p>Momentum <strong>{marketDNA.momentum}%</strong></p>
-                  <p>Trend Strength <strong>{marketDNA.trendStrength}%</strong></p>
-                  <p>Volatility Proxy <strong>{marketDNA.volatilityProxy}%</strong></p>
-                  <p>Liquidity Proxy <strong>{marketDNA.liquidityProxy}%</strong></p>
-                  <p>Risk Appetite <strong>{marketDNA.riskAppetite}%</strong></p>
                 </div>
               </div>
             )}
@@ -949,47 +758,6 @@ export default function DashboardPage({
           <article className="tc-card tc-panel">
             <header>
               <div className="title-with-icon">
-                <Trophy size={16} />
-                <h3>AI Hall of Fame</h3>
-              </div>
-            </header>
-            {!hallBestTrade ? (
-              <p className="muted">No closed winning trade yet</p>
-            ) : (
-              <div className="hall-layout">
-                <Ring
-                  value={clamp(Math.abs(Math.round(hallBestTradePct ?? 0)))}
-                  size={110}
-                  color={(hallBestTradePnl ?? 0) >= 0 ? "#22c55e" : "#ef4444"}
-                  label={`${hallBestTradePct ?? 0}%`}
-                  sublabel="Best Trade"
-                />
-                <div className="hall-meta">
-                  <p>Best Trade</p>
-                  <h4>{hallBestTrade.symbol}</h4>
-                  <strong className={(hallBestTradePnl ?? 0) >= 0 ? "up" : "down"}>
-                    {(hallBestTradePnl ?? 0).toFixed(2)}
-                  </strong>
-                  <Sparkline positive={(hallBestTradePnl ?? 0) >= 0} data={hallSparklineData} />
-                </div>
-              </div>
-            )}
-          </article>
-
-          <article className="tc-card tc-panel">
-            <header>
-              <div className="title-with-icon">
-                <AlertTriangle size={16} />
-                <h3>Missed Opportunities</h3>
-              </div>
-            </header>
-            <p className="muted">Connect data source</p>
-            <p className="muted">Historical missed-opportunity tracking is not available from current backend endpoints.</p>
-          </article>
-
-          <article className="tc-card tc-panel">
-            <header>
-              <div className="title-with-icon">
                 <BarChart3 size={16} />
                 <h3>AI Performance Overview</h3>
               </div>
@@ -1021,17 +789,6 @@ export default function DashboardPage({
             )}
           </article>
 
-          <article className="tc-card tc-panel">
-            <header>
-              <div className="title-with-icon">
-                <Newspaper size={16} />
-                <h3>Recent News Summary</h3>
-              </div>
-              <span className="ai-chip">AI</span>
-            </header>
-            <p className="muted">Connect data source</p>
-            <p className="muted">No real news feed endpoint is connected yet.</p>
-          </article>
         </div>
 
         <div className="tc-card tc-quick-actions">
@@ -1062,7 +819,6 @@ export default function DashboardPage({
             </button>
           </div>
         </div>
-      </section>
-    </main>
+    </>
   );
 }
